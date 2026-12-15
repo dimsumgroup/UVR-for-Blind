@@ -359,6 +359,7 @@ class EnhancementsPopup(QFrame):
     def _on_application_state(self, state) -> None:
         # macOS, a click outside the window: the application is no longer the active one
         if state != Qt.ApplicationActive and self.isVisible():
+            self._opened_by_keyboard = False
             self.close()
 
     def paintEvent(self, event) -> None:  # noqa: N802
@@ -397,11 +398,14 @@ class EnhancementsPopup(QFrame):
                     if anchor.isVisible() and anchor.isEnabled():
                         win = anchor.window()
                         active = QApplication.activeWindow()
-                        if active is None or active is win:
+                        if active is None or active is win or active is self:
+                            if win is not None and not win.isActiveWindow():
+                                win.activateWindow()
                             anchor.setFocus(Qt.OtherFocusReason)
                 except RuntimeError:
                     pass
 
+            _give_focus()
             QTimer.singleShot(0, _give_focus)
 
 
