@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.build-cache/
+.venv*/
+build/
+dist/
+packaging/macos/bin/
+packaging/macos/*.icns
+packaging/macos/*.png
+packaging/macos/*.iconset/
+.DS_Store

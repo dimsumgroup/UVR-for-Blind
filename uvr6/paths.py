@@ -61,7 +61,13 @@ class AppPaths:
         self.user_data_dir = Path(self.user_data_dir)
         if self.models_dir is None:
             env = os.environ.get("UVR_MODELS_DIR")
-            self.models_dir = Path(env) if env else self.base_dir / "models"
+            if env:
+                self.models_dir = Path(env)
+            elif IS_MACOS and getattr(sys, "frozen", False):
+                # Inside a macOS .app bundle, base_dir is read-only; keep models in user data.
+                self.models_dir = self.user_data_dir / "models"
+            else:
+                self.models_dir = self.base_dir / "models"
         self.models_dir = Path(self.models_dir)
 
     # --- application files -------------------------------------------------

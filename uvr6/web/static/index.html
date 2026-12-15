@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UVR for Blind — 無障礙音軌分離工具</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">跳至主要內容</a>
+
+  <!-- Dedicated screen-reader live regions (no popup dialogs) -->
+  <div id="live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="live-assertive" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="brand-group">
+        <h1>UVR for Blind</h1>
+        <p id="device-badge" class="badge" aria-live="polite" data-i18n="device_detecting">運算裝置：偵測中…</p>
+      </div>
+      <div class="header-actions">
+        <div class="inline-control">
+          <label for="lang-select" data-i18n="language_label">介面語言</label>
+          <select id="lang-select">
+            <option value="zh-Hant">繁體中文</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <button type="button" id="btn-contrast" class="btn btn-secondary" aria-pressed="false" data-i18n="high_contrast_toggle">高對比模式</button>
+        <button type="button" id="btn-quit" class="btn btn-danger" data-i18n="quit_app">結束程式</button>
+      </div>
+    </div>
+    <div id="quit-confirm-bar" class="confirm-bar" hidden>
+      <span data-i18n="quit_confirm_prompt">確定要關閉 UVR for Blind 背景伺服器嗎？</span>
+      <button type="button" id="btn-quit-confirm" class="btn btn-danger" data-i18n="quit_confirm_yes">確認結束</button>
+      <button type="button" id="btn-quit-cancel" class="btn btn-secondary" data-i18n="cancel">取消</button>
+    </div>
+  </header>
+
+  <nav class="primary-nav" aria-label="主要功能" data-i18n-aria="nav_label">
+    <ul class="nav-list">
+      <li><button type="button" class="nav-btn" data-panel="panel-separate" aria-current="page" data-i18n="nav_separate">音軌分離</button></li>
+      <li><button type="button" class="nav-btn" data-panel="panel-results" data-i18n="nav_results">成品播放與混音</button></li>
+      <li><button type="button" class="nav-btn" data-panel="panel-download" data-i18n="nav_download">下載中心</button></li>
+      <li><button type="button" class="nav-btn" data-panel="panel-tools" data-i18n="nav_tools">音訊工具</button></li>
+      <li><button type="button" class="nav-btn" data-panel="panel-settings" data-i18n="nav_settings">設定與說明</button></li>
+    </ul>
+  </nav>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <div id="status-banner" class="status-banner" role="status" hidden></div>
+
+    <!-- ================================================================ -->
+    <!-- PANEL 1: SEPARATION & ENSEMBLE                                   -->
+    <!-- ================================================================ -->
+    <section id="panel-separate" class="panel" aria-labelledby="heading-separate">
+      <h2 id="heading-separate" tabindex="-1" data-i18n="heading_separate">音軌分離與集成</h2>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_inputs">1. 選擇輸入音訊檔案</legend>
+        <p id="inputs-hint" class="hint" data-i18n="inputs_hint">支援 WAV、FLAC、MP3、OGG、AIFF 等格式。在 macOS 上建議使用「從 Finder 選擇音訊檔案」，不需複製大檔。</p>
+        <div class="button-row">
+          <button type="button" id="btn-pick-files" class="btn btn-primary" data-i18n="btn_pick_files">從 Finder 選擇音訊檔案</button>
+          <button type="button" id="btn-upload-files" class="btn btn-secondary" data-i18n="btn_upload_files">瀏覽並上傳檔案（備用）</button>
+          <input type="file" id="upload-input" hidden multiple accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg,.aiff,.aif,.opus,.mp4,.mkv,.mov">
+          <button type="button" id="btn-clear-inputs" class="btn btn-secondary" data-i18n="btn_clear_inputs">清空清單</button>
+        </div>
+
+        <div class="field-row">
+          <label for="manual-input-path" data-i18n="manual_input_label">或手動貼上檔案／資料夾路徑</label>
+          <div class="input-with-btn">
+            <input type="text" id="manual-input-path" autocomplete="off" aria-describedby="inputs-hint" placeholder="/Users/you/Music/song.wav">
+            <button type="button" id="btn-add-path" class="btn btn-secondary" data-i18n="btn_add_path">加入路徑</button>
+          </div>
+        </div>
+
+        <h3 id="input-list-heading" data-i18n="input_list_heading">已加入的音訊清單（0 個檔案）</h3>
+        <ul id="input-list" class="item-list" aria-labelledby="input-list-heading"></ul>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_output">2. 輸出資料夾與格式</legend>
+        <div class="field-row">
+          <label for="export-path" data-i18n="export_path_label">輸出資料夾路徑</label>
+          <div class="input-with-btn">
+            <input type="text" id="export-path" autocomplete="off">
+            <button type="button" id="btn-save-export" class="btn btn-secondary" data-i18n="btn_apply">套用</button>
+            <button type="button" id="btn-pick-folder" class="btn btn-secondary" data-i18n="btn_pick_folder">從 Finder 選擇資料夾</button>
+            <button type="button" id="btn-open-export" class="btn btn-secondary" data-i18n="btn_open_folder">開啟資料夾</button>
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="opt-save-to-input">
+          <label for="opt-save-to-input" data-i18n="opt_save_to_input">直接將成品儲存在輸入檔案所在的資料夾</label>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-row">
+            <label for="save-format" data-i18n="save_format_label">輸出格式</label>
+            <select id="save-format" aria-describedby="format-hint"></select>
+          </div>
+          <div class="field-row" id="wrap-wav-type">
+            <label for="wav-type" data-i18n="wav_type_label">WAV 位元深度</label>
+            <select id="wav-type"></select>
+          </div>
+          <div class="field-row" id="wrap-mp3-bitrate" hidden>
+            <label for="mp3-bitrate" data-i18n="mp3_bitrate_label">MP3 位元率</label>
+            <select id="mp3-bitrate"></select>
+          </div>
+        </div>
+        <p id="format-hint" class="hint" data-i18n="format_hint">WAV 與 FLAC 不需要安裝 ffmpeg 即可直接輸出；僅 MP3 輸出需要 ffmpeg。</p>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_method">3. 選擇分離模式與模型</legend>
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="process-method" data-i18n="method_label">處理模式</label>
+            <select id="process-method"></select>
+          </div>
+          <div class="field-row" id="wrap-single-model">
+            <label for="single-model" data-i18n="model_label">模型選擇</label>
+            <div class="input-with-btn">
+              <select id="single-model" aria-describedby="model-empty-hint"></select>
+              <button type="button" id="btn-refresh-models" class="btn btn-secondary" data-i18n="btn_refresh">重新整理</button>
+            </div>
+          </div>
+        </div>
+        <p id="model-empty-hint" class="hint" hidden>
+          <span data-i18n="no_models_hint">目前這個模式尚未安裝任何模型，請先到「下載中心」下載模型。</span>
+          <button type="button" id="btn-jump-download" class="btn btn-link" data-i18n="btn_go_download">前往下載中心</button>
+        </p>
+
+        <!-- Ensemble controls -->
+        <div id="ensemble-section" hidden>
+          <div class="grid-2">
+            <div class="field-row">
+              <label for="ensemble-stem" data-i18n="ensemble_stem_label">集成主音軌配對</label>
+              <select id="ensemble-stem"></select>
+            </div>
+            <div class="field-row">
+              <label for="ensemble-algo" data-i18n="ensemble_algo_label">集成演算法</label>
+              <select id="ensemble-algo"></select>
+            </div>
+          </div>
+          <fieldset class="sub-fieldset">
+            <legend data-i18n="ensemble_models_legend">勾選要集成的模型（至少選擇 2 個）</legend>
+            <div id="ensemble-models-list" class="checkbox-grid"></div>
+          </fieldset>
+        </div>
+
+        <div class="checkbox-grid">
+          <div class="checkbox-row">
+            <input type="checkbox" id="opt-gpu">
+            <label for="opt-gpu" data-i18n="opt_gpu">使用 GPU / Apple Silicon (MPS) 加速</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="opt-primary-only">
+            <label for="opt-primary-only" data-i18n="opt_primary_only">僅輸出主音軌</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="opt-secondary-only">
+            <label for="opt-secondary-only" data-i18n="opt_secondary_only">僅輸出副音軌</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="opt-normalize">
+            <label for="opt-normalize" data-i18n="opt_normalize">套用音量正規化</label>
+          </div>
+        </div>
+
+        <details class="disclosure">
+          <summary data-i18n="advanced_summary">進階模型參數（選填）</summary>
+          <div class="disclosure-body">
+            <div class="grid-3">
+              <div class="checkbox-row">
+                <input type="checkbox" id="opt-sample-mode">
+                <label for="opt-sample-mode" data-i18n="opt_sample_mode">啟用試聽片段模式</label>
+              </div>
+              <div class="field-row">
+                <label for="sample-seconds" data-i18n="sample_seconds_label">試聽秒數</label>
+                <input type="number" id="sample-seconds" min="5" max="300" step="5">
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="opt-tta">
+                <label for="opt-tta" data-i18n="opt_tta">啟用 TTA（更高品質但較慢）</label>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-row">
+                <label for="mdx-segment" data-i18n="mdx_segment_label">MDX 區段大小</label>
+                <select id="mdx-segment"></select>
+              </div>
+              <div class="field-row">
+                <label for="mdx-overlap" data-i18n="mdx_overlap_label">MDX 重疊率</label>
+                <select id="mdx-overlap"></select>
+              </div>
+              <div class="field-row">
+                <label for="batch-size" data-i18n="batch_size_label">批次大小 (Batch Size)</label>
+                <select id="batch-size"></select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-row">
+                <label for="vr-window" data-i18n="vr_window_label">VR 視窗大小</label>
+                <select id="vr-window"></select>
+              </div>
+              <div class="field-row">
+                <label for="vr-aggression" data-i18n="vr_aggression_label">VR 分離強度 (Aggression)</label>
+                <input type="number" id="vr-aggression" min="-100" max="100" step="1">
+              </div>
+              <div class="field-row">
+                <label for="demucs-stems" data-i18n="demucs_stems_label">Demucs 音軌</label>
+                <select id="demucs-stems"></select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-row">
+                <label for="demucs-segment" data-i18n="demucs_segment_label">Demucs 區段 (Default 或數字)</label>
+                <input type="text" id="demucs-segment">
+              </div>
+              <div class="field-row">
+                <label for="demucs-overlap" data-i18n="demucs_overlap_label">Demucs 重疊率 (0.0 - 0.99)</label>
+                <input type="text" id="demucs-overlap">
+              </div>
+              <div class="field-row">
+                <label for="demucs-shifts" data-i18n="demucs_shifts_label">Demucs 位移次數 (Shifts)</label>
+                <input type="number" id="demucs-shifts" min="0" max="20" step="1">
+              </div>
+            </div>
+          </div>
+        </details>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_run">4. 執行與即時進度</legend>
+        <div class="button-row">
+          <button type="button" id="btn-start-separate" class="btn btn-primary btn-lg" data-i18n="btn_start_separate">開始分離</button>
+          <button type="button" id="btn-stop-job" class="btn btn-danger" disabled data-i18n="btn_stop_job">停止處理</button>
+        </div>
+        <div class="progress-block">
+          <label for="job-progress" id="job-status-text" data-i18n="job_idle">目前待命中。</label>
+          <progress id="job-progress" max="100" value="0">0%</progress>
+        </div>
+        <details class="disclosure">
+          <summary data-i18n="console_summary">處理日誌（詳細訊息）</summary>
+          <pre id="console-output" class="console-box" tabindex="0"></pre>
+        </details>
+      </fieldset>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PANEL 2: FINISHED RESULTS & MULTI-STEM MIXER                     -->
+    <!-- ================================================================ -->
+    <section id="panel-results" class="panel" aria-labelledby="heading-results" hidden>
+      <h2 id="heading-results" tabindex="-1" data-i18n="heading_results">成品播放與同步混音</h2>
+      <p class="hint" data-i18n="results_hint">完成音軌分離或音訊工具處理後，成品會自動顯示在這裡。你可以使用同步多音軌混音器（獨奏、靜音、音量、快轉／倒退 5 秒），或使用每一軌的原生播放器單獨試聽。</p>
+      <div class="button-row">
+        <button type="button" id="btn-open-results-folder" class="btn btn-secondary" data-i18n="btn_open_export_folder">開啟輸出資料夾</button>
+      </div>
+      <div id="results-container"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PANEL 3: DOWNLOAD CENTER                                         -->
+    <!-- ================================================================ -->
+    <section id="panel-download" class="panel" aria-labelledby="heading-download" hidden>
+      <h2 id="heading-download" tabindex="-1" data-i18n="heading_download">模型下載中心</h2>
+      <p class="hint" data-i18n="download_hint">支援斷點續傳與完整性校驗。模型會儲存在本機模型資料夾中，下載完成後即可回到「音軌分離」選用。</p>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_dl_filter">搜尋與篩選模型</legend>
+        <div class="grid-3">
+          <div class="field-row">
+            <label for="dl-search" data-i18n="dl_search_label">關鍵字搜尋</label>
+            <input type="search" id="dl-search" autocomplete="off" placeholder="Roformer / Vocals / Demucs / MDX">
+          </div>
+          <div class="field-row">
+            <label for="dl-arch" data-i18n="dl_arch_label">架構分類</label>
+            <select id="dl-arch"></select>
+          </div>
+          <div class="field-row">
+            <label for="dl-installed-filter" data-i18n="dl_status_label">安裝狀態</label>
+            <select id="dl-installed-filter">
+              <option value="all" data-i18n="filter_all">全部</option>
+              <option value="not_installed" data-i18n="filter_not_installed">尚未安裝</option>
+              <option value="installed" data-i18n="filter_installed">已安裝</option>
+            </select>
+          </div>
+        </div>
+        <div class="button-row">
+          <button type="button" id="btn-refresh-catalog" class="btn btn-secondary" data-i18n="btn_refresh_catalog">線上更新模型目錄</button>
+          <button type="button" id="btn-open-models-folder" class="btn btn-secondary" data-i18n="btn_open_models_folder">開啟模型資料夾</button>
+        </div>
+      </fieldset>
+
+      <div id="dl-progress-card" class="card" hidden>
+        <h3 data-i18n="dl_active_heading">目前下載進度</h3>
+        <label for="dl-progress" id="dl-status-text"></label>
+        <progress id="dl-progress" max="100" value="0">0%</progress>
+        <div class="button-row">
+          <button type="button" id="btn-stop-download" class="btn btn-danger" data-i18n="btn_stop_download">停止下載</button>
+        </div>
+      </div>
+
+      <p id="dl-count-text" class="hint" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="sr-only" data-i18n="dl_table_caption">可下載的分離模型清單</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="col_model_name">模型名稱</th>
+              <th scope="col" data-i18n="col_arch">架構</th>
+              <th scope="col" data-i18n="col_type">類型</th>
+              <th scope="col" data-i18n="col_status">狀態</th>
+              <th scope="col" data-i18n="col_action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="dl-table-body"></tbody>
+        </table>
+      </div>
+      <div class="button-row">
+        <button type="button" id="btn-dl-show-more" class="btn btn-secondary" hidden data-i18n="btn_show_more">顯示更多模型</button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PANEL 4: AUDIO TOOLS                                             -->
+    <!-- ================================================================ -->
+    <section id="panel-tools" class="panel" aria-labelledby="heading-tools" hidden>
+      <h2 id="heading-tools" tabindex="-1" data-i18n="heading_tools">音訊工具</h2>
+      <p class="hint" data-i18n="tools_hint">提供變速、變調、音軌反相相減、時間對齊、參考母帶 (Matchering)、手動集成與進階修復模型。</p>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_tool_select">選擇工具與輸入檔案</legend>
+        <div class="field-row">
+          <label for="tool-select" data-i18n="tool_select_label">音訊工具</label>
+          <select id="tool-select"></select>
+        </div>
+
+        <div id="tool-single-info" class="info-box">
+          <p id="tool-queue-summary"></p>
+          <div class="button-row">
+            <button type="button" id="btn-tool-pick-files" class="btn btn-secondary" data-i18n="btn_pick_files">從 Finder 選擇音訊檔案</button>
+            <button type="button" id="btn-tool-goto-inputs" class="btn btn-link" data-i18n="btn_manage_inputs">前往管理輸入清單</button>
+          </div>
+        </div>
+
+        <div id="tool-dual-inputs" hidden>
+          <div class="field-row">
+            <label for="tool-file-a" data-i18n="tool_file_a_label">音軌 A（主音訊／目標檔案）</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-file-a" autocomplete="off">
+              <button type="button" id="btn-pick-file-a" class="btn btn-secondary" data-i18n="btn_pick_file">從 Finder 選擇</button>
+              <button type="button" id="btn-upload-file-a" class="btn btn-secondary" data-i18n="btn_upload_one">上傳檔案</button>
+              <input type="file" id="upload-file-a" hidden accept="audio/*">
+            </div>
+          </div>
+          <div class="field-row">
+            <label for="tool-file-b" data-i18n="tool_file_b_label">音軌 B（次音訊／參考檔案）</label>
+            <div class="input-with-btn">
+              <input type="text" id="tool-file-b" autocomplete="off">
+              <button type="button" id="btn-pick-file-b" class="btn btn-secondary" data-i18n="btn_pick_file">從 Finder 選擇</button>
+              <button type="button" id="btn-upload-file-b" class="btn btn-secondary" data-i18n="btn_upload_one">上傳檔案</button>
+              <input type="file" id="upload-file-b" hidden accept="audio/*">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool-specific parameters -->
+        <div id="tool-param-stretch" class="field-row" hidden>
+          <label for="tool-stretch-rate" data-i18n="tool_stretch_label">速度倍率（例如 1.0 為原速，0.5 放慢一倍，2.0 加快一倍）</label>
+          <input type="number" id="tool-stretch-rate" min="0.25" max="4.0" step="0.05">
+        </div>
+
+        <div id="tool-param-pitch" class="field-row" hidden>
+          <label for="tool-pitch-semi" data-i18n="tool_pitch_label">升降半音數（-12 至 +12）</label>
+          <input type="number" id="tool-pitch-semi" min="-24" max="24" step="1">
+        </div>
+
+        <div id="tool-param-manual-ens" class="field-row" hidden>
+          <label for="tool-manual-algo" data-i18n="tool_manual_algo_label">手動集成演算法</label>
+          <select id="tool-manual-algo"></select>
+        </div>
+
+        <div id="tool-param-model" class="field-row" hidden>
+          <label for="tool-model-select" data-i18n="tool_model_label">選擇對應模型</label>
+          <select id="tool-model-select"></select>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="btn-run-tool" class="btn btn-primary btn-lg" data-i18n="btn_run_tool">執行音訊工具</button>
+          <button type="button" id="btn-stop-tool" class="btn btn-danger" disabled data-i18n="btn_stop_job">停止處理</button>
+        </div>
+        <div class="progress-block">
+          <label for="tool-progress" id="tool-status-text" data-i18n="job_idle">目前待命中。</label>
+          <progress id="tool-progress" max="100" value="0">0%</progress>
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PANEL 5: SETTINGS & VOICEOVER GUIDE                              -->
+    <!-- ================================================================ -->
+    <section id="panel-settings" class="panel" aria-labelledby="heading-settings" hidden>
+      <h2 id="heading-settings" tabindex="-1" data-i18n="heading_settings">設定與 VoiceOver 操作說明</h2>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_a11y_settings">無障礙偏好設定</legend>
+        <div class="checkbox-row">
+          <input type="checkbox" id="opt-sr-announce">
+          <label for="opt-sr-announce" data-i18n="opt_sr_announce">語音播報處理與下載進度（開始、25%、50%、75%、完成與錯誤）</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="opt-high-contrast">
+          <label for="opt-high-contrast" data-i18n="opt_high_contrast">啟用高對比主題與粗焦點框</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="opt-reduce-motion">
+          <label for="opt-reduce-motion" data-i18n="opt_reduce_motion">減少動畫效果</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-i18n="legend_paths">資料夾位置與維護</legend>
+        <dl class="path-list">
+          <dt data-i18n="path_models">模型資料夾</dt>
+          <dd id="info-models-dir"></dd>
+          <dt data-i18n="path_user_data">設定與日誌資料夾</dt>
+          <dd id="info-user-data-dir"></dd>
+          <dt data-i18n="path_export">目前輸出資料夾</dt>
+          <dd id="info-export-dir"></dd>
+        </dl>
+        <div class="button-row">
+          <button type="button" id="btn-settings-open-models" class="btn btn-secondary" data-i18n="btn_open_models_folder">開啟模型資料夾</button>
+          <button type="button" id="btn-settings-open-data" class="btn btn-secondary" data-i18n="btn_open_data_folder">開啟設定資料夾</button>
+          <button type="button" id="btn-settings-open-export" class="btn btn-secondary" data-i18n="btn_open_export_folder">開啟輸出資料夾</button>
+          <button type="button" id="btn-reset-settings" class="btn btn-danger" data-i18n="btn_reset_settings">重設為預設值</button>
+        </div>
+        <div id="reset-confirm-bar" class="confirm-bar" hidden>
+          <span data-i18n="reset_confirm_prompt">確定要將所有模型與介面參數重設為預設值嗎？（已下載的模型與輸出資料夾不會被刪除）</span>
+          <button type="button" id="btn-reset-confirm" class="btn btn-danger" data-i18n="reset_confirm_yes">確認重設</button>
+          <button type="button" id="btn-reset-cancel" class="btn btn-secondary" data-i18n="cancel">取消</button>
+        </div>
+      </fieldset>
+
+      <article class="card">
+        <h3 data-i18n="guide_heading">macOS VoiceOver 與鍵盤快捷操作指南</h3>
+        <ul class="guide-list" id="guide-list"></ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <p data-i18n="footer_text">UVR for Blind — 本機執行（僅限 127.0.0.1），不會上傳任何音訊至網際網路。</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
