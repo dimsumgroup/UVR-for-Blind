@@ -217,24 +217,28 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=. pytest -v tests/test_macos_accessibility.
 
 echo "==> Building Signalsmith Stretch CLI (if C++ compiler is available)..."
 SIGNALSMITH_BIN=""
-BUILD_CXX="${CXX:-}"
-if [ -z "$BUILD_CXX" ]; then
-  if command -v c++ >/dev/null 2>&1; then
-    BUILD_CXX="c++"
-  elif command -v clang++ >/dev/null 2>&1; then
-    BUILD_CXX="clang++"
+if command -v xcode-select >/dev/null 2>&1 && ! xcode-select -p >/dev/null 2>&1; then
+  echo "Warning: Xcode Command Line Tools are not installed (xcode-select -p failed); skipping signalsmith_stretch." >&2
+else
+  BUILD_CXX="${CXX:-}"
+  if [ -z "$BUILD_CXX" ]; then
+    if command -v c++ >/dev/null 2>&1; then
+      BUILD_CXX="c++"
+    elif command -v clang++ >/dev/null 2>&1; then
+      BUILD_CXX="clang++"
+    fi
   fi
-fi
-if [ -n "$BUILD_CXX" ] && command -v "$BUILD_CXX" >/dev/null 2>&1; then
-  if CXX="$BUILD_CXX" sh tools/signalsmith/build_unix.sh; then
-    if [ -x ./signalsmith_stretch ]; then
-      SIGNALSMITH_BIN="./signalsmith_stretch"
+  if [ -n "$BUILD_CXX" ] && command -v "$BUILD_CXX" >/dev/null 2>&1; then
+    if CXX="$BUILD_CXX" sh tools/signalsmith/build_unix.sh; then
+      if [ -x ./signalsmith_stretch ]; then
+        SIGNALSMITH_BIN="./signalsmith_stretch"
+      fi
+    else
+      echo "Warning: failed to compile signalsmith_stretch; continuing without it." >&2
     fi
   else
-    echo "Warning: failed to compile signalsmith_stretch (Xcode Command Line Tools may not be installed); continuing without it." >&2
+    echo "Warning: no c++ or clang++ compiler found; skipping signalsmith_stretch." >&2
   fi
-else
-  echo "Warning: no c++ or clang++ compiler found; skipping signalsmith_stretch." >&2
 fi
 
 echo "==> Staging available CLI binaries..."
@@ -321,7 +325,7 @@ echo "==> Generating app icon (.icns)..."
 python packaging/macos/make_icon.py packaging/macos/app_icon.icns
 
 echo "==> Building UVR for Blind.app with PyInstaller..."
-UVR_MACOS_ARCH=arm64 pyinstaller --noconfirm --clean packaging/macos/uvr_macos.spec
+pyinstaller --noconfirm --clean packaging/macos/uvr_macos.spec
 
 for tool_name in ffmpeg ffprobe rubberband signalsmith_stretch; do
   for dir_path in "dist/UVR for Blind.app/Contents/Resources" "dist/UVR for Blind.app/Contents/Frameworks"; do
