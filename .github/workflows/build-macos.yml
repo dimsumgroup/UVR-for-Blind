@@ -24,6 +24,29 @@ permissions:
   contents: write
 
 jobs:
+  accessibility-tests:
+    name: Accessibility & Bundle Path Tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt & test dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3
+          python -m pip install --upgrade pip
+          pip install "PySide6>=6.8" pytest numpy pyyaml packaging natsort ml_collections soundfile
+      - name: Run accessibility and frozen path tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONPATH: .
+        run: |
+          pytest -v tests/test_macos_accessibility.py tests/test_macos_bundle_paths.py
+
   build-macos-arm64:
     name: macOS Apple Silicon (arm64)
     runs-on: ${{ inputs.runner || 'macos-26' }}
