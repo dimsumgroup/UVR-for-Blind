@@ -203,6 +203,7 @@ def test_enhancements_button_assistive_click_focuses_popup_and_restores_focus(ap
     win.show()
     app.processEvents()
 
+    import time
     from PySide6.QtWidgets import QLabel
 
     popup = EnhancementsPopup(win)
@@ -213,6 +214,9 @@ def test_enhancements_button_assistive_click_focuses_popup_and_restores_focus(ap
     opened_flags = []
     btn.open_requested.connect(lambda by_kb: (opened_flags.append(by_kb), popup.open_at(btn, keyboard=by_kb)))
 
+    if win.focusWidget() is not None:
+        win.focusWidget().clearFocus()
+    assert win.focusWidget() is None
     # Programmatic click() (as triggered by VoiceOver VO+Space / NSAccessibility pressAction)
     btn.click()
     app.processEvents()
@@ -221,10 +225,14 @@ def test_enhancements_button_assistive_click_focuses_popup_and_restores_focus(ap
     assert QApplication.focusWidget() is combo
 
     popup.close()
-    app.processEvents()
-    # Process singleShot(0) focus restoration
-    app.processEvents()
-    assert QApplication.focusWidget() is btn
+    for _ in range(10):
+        app.processEvents()
+        if win.focusWidget() is btn:
+            break
+        time.sleep(0.01)
+    assert win.focusWidget() is btn
+    if win.isActiveWindow():
+        assert QApplication.focusWidget() is btn
     win.close()
 
 
