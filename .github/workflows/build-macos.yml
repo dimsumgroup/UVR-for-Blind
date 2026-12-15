@@ -9,8 +9,16 @@ on:
       publish_release:
         description: "Publish/update GitHub Release with DMG"
         required: false
-        default: "true"
+        default: true
         type: boolean
+      runner:
+        description: "macOS Apple Silicon runner"
+        required: false
+        default: "macos-26"
+        type: choice
+        options:
+          - macos-26
+          - macos-15
 
 permissions:
   contents: write
@@ -18,7 +26,7 @@ permissions:
 jobs:
   build-macos-arm64:
     name: macOS Apple Silicon (arm64)
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
 
     steps:
