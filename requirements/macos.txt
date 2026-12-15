@@ -3,3 +3,4 @@
 torch>=2.9
 torchaudio>=2.9
 onnxruntime>=1.17
+PySide6>=6.8          # Qt 6.8+ adds QAccessibleAnnouncementEvent for VoiceOver progress announcements

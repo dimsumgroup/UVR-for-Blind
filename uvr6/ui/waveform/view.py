@@ -109,6 +109,7 @@ class WaveformView(QWidget):
         self._duration = max(0.0, float(seconds))
         self._fixed = bool(fixed) and self._duration > 0
         self._layers = (None, None, None)
+        self._update_accessible_description()
         self.update()
 
     def duration(self) -> float:
@@ -117,6 +118,18 @@ class WaveformView(QWidget):
     def set_name(self, name: str) -> None:
         self._name = name or ""
         self.setAccessibleName(name or tr("Waveform"))
+
+    def _update_accessible_description(self) -> None:
+        if self._duration <= 0:
+            self.setAccessibleDescription("")
+            return
+        self.setAccessibleDescription(
+            f"{format_clock(self._position, millis=False)} / {format_clock(self._duration, millis=False)}"
+        )
+
+    def focusInEvent(self, event) -> None:  # noqa: N802
+        self._update_accessible_description()
+        super().focusInEvent(event)
 
     def set_position(self, seconds: float) -> None:
         seconds = self._clamp(seconds)
@@ -200,6 +213,7 @@ class WaveformView(QWidget):
             self._scrubbing = False
             seconds = self.seconds_at(event.position().x())
             self._position = seconds
+            self._update_accessible_description()
             self.scrub_finished.emit(seconds)
             self.seek_requested.emit(seconds)
             self.update()
@@ -232,6 +246,10 @@ class WaveformView(QWidget):
             return
         target = self._clamp(target)
         self._position = target
+        self._update_accessible_description()
+        from uvr6.ui import accessibility
+
+        accessibility.announce(self, format_clock(target, millis=False))
         self.seek_requested.emit(target)
         self.update()
         event.accept()
@@ -401,12 +419,27 @@ class RangeWaveformView(WaveformView):
                 new = None
             changed = new != self._range
             self._range = new
+        self._update_accessible_description()
         self.update()
         if changed and emit:
             if self._range is None:
                 self.range_changed.emit(0.0, self._duration)
             else:
                 self.range_changed.emit(*self._range)
+
+    def _update_accessible_description(self) -> None:
+        if self._duration <= 0:
+            self.setAccessibleDescription("")
+            return
+        base = f"{format_clock(self._position, millis=False)} / {format_clock(self._duration, millis=False)}"
+        if self._range is not None:
+            span = tr("Range {0} to {1}").format(
+                format_clock(self._range[0], millis=False),
+                format_clock(self._range[1], millis=False),
+            )
+            self.setAccessibleDescription(f"{base}, {span}")
+        else:
+            self.setAccessibleDescription(f"{base}, {tr('Full Track')}")
 
     def set_in(self, seconds: float | None = None) -> None:
         """The In point at ``seconds`` (the playhead when None), keeping the Out point."""

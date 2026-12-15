@@ -665,6 +665,7 @@ class MainWindow(QMainWindow):
         # Enter presses the focused button everywhere in UVR, and the control that opened a secondary
         # window gets the keyboard back when it closes
         accessibility.install_enter_activation(QApplication.instance())
+        accessibility.install_mac_tab_navigation(QApplication.instance())
         accessibility.set_announcements_enabled(bool(self.settings.get("is_screen_reader_announcements", True)))
         self.focus_return = accessibility.FocusReturn(self)
         self._wire_settings()
@@ -950,6 +951,66 @@ class MainWindow(QMainWindow):
             widget = hinted.get(row.action)
             if widget is not None:
                 self.ctx.hints.set_shortcut(widget, row.keys)
+        self._shortcut_slots = slots
+        if sys.platform == "darwin":
+            # F1 on MacBooks often adjusts screen brightness unless Fn is held: provide Cmd+? as well.
+            mac_help = QShortcut(QKeySequence("Ctrl+?"), self, activated=slots["context_help"])
+            mac_help.setContext(Qt.ApplicationShortcut)
+            self._mac_help_shortcut = mac_help
+            self._install_macos_menubar(slots)
+
+    def _install_macos_menubar(self, slots: dict | None = None, *, force: bool = False) -> None:
+        """Populate the native macOS menu bar so VoiceOver users can browse all main actions
+        via VO+M without altering the window layout. Menu actions intentionally omit duplicate
+        QKeySequences because ``self.shortcuts`` already owns them (avoiding Qt ambiguous shortcut
+        overloads)."""
+        if not force and sys.platform != "darwin":
+            return
+        from PySide6.QtGui import QAction
+
+        slots = slots or getattr(self, "_shortcut_slots", {})
+        bar = self.menuBar()
+        bar.clear()
+        self._mac_menu_actions: dict[str, QAction] = {}
+
+        def add(menu, action_key: str, label: str, slot, role=None) -> QAction:
+            act = QAction(tr(label), self)
+            if role is not None:
+                act.setMenuRole(role)
+            act.triggered.connect(lambda _checked=False, fn=slot: fn())
+            menu.addAction(act)
+            self._mac_menu_actions[action_key] = act
+            return act
+
+        file_menu = bar.addMenu(tr("File"))
+        add(file_menu, "select_input", "Select Input...", slots["select_input"])
+        add(file_menu, "select_output", "Select Output...", slots["select_output"])
+        file_menu.addSeparator()
+        add(file_menu, "input_manager", "Input Manager...", slots["input_manager"])
+        add(file_menu, "results", "Finished Results...", slots["results"])
+        add(file_menu, "download_center", "Download Center...", slots["download_center"])
+        # Placed under the native macOS Application menu via PreferencesRole.
+        add(file_menu, "settings", "Settings Guide...", slots["settings"], role=QAction.PreferencesRole)
+
+        workflow_menu = bar.addMenu(tr("Workflow"))
+        add(workflow_menu, "workflow_separation", "Separation", slots["workflow_separation"])
+        add(workflow_menu, "workflow_ensemble", "Ensemble", slots["workflow_ensemble"])
+        add(workflow_menu, "workflow_tools", "Audio Tools", slots["workflow_tools"])
+        workflow_menu.addSeparator()
+        add(workflow_menu, "advanced", "Toggle Advanced Controls", slots["advanced"])
+
+        processing_menu = bar.addMenu(tr("Processing"))
+        add(processing_menu, "start", "Start Processing", slots["start"])
+        add(processing_menu, "stop", "Stop Processing", slots["stop"])
+
+        help_menu = bar.addMenu(tr("Help"))
+        add(help_menu, "context_help", "Help for Focused Control", slots["context_help"])
+        add(help_menu, "help_guide", "Help Guide...", lambda: self.open_help())
+        add(help_menu, "shortcuts", "Keyboard Shortcuts", slots["shortcuts"])
+
+        if not getattr(self, "_mac_menubar_i18n_bound", False):
+            self._mac_menubar_i18n_bound = True
+            i18n.bind(bar, lambda: self._install_macos_menubar(self._shortcut_slots, force=True))
 
     def shortcut_keys(self, action: str) -> str:
         """The keys of an action's shortcut as this window installed them."""

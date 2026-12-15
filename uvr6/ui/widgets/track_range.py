@@ -489,6 +489,10 @@ class TrackRangeEditor(QWidget):
             return
         self._update_range_label()
         self._update_buttons()
+        if self.isVisible() and self.range_label.text():
+            from uvr6.ui import accessibility
+
+            accessibility.announce(self.wave, self.range_label.text())
         self.range_changed.emit(self._path, self.wave.range())
 
     def _update_range_label(self) -> None:

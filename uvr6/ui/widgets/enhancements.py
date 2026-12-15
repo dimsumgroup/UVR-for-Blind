@@ -68,9 +68,18 @@ class EnhancementsButton(SummaryButton):
         self.setProperty("dropdown", "true")
         self._panel_open = False
         self._by_keys = False       # the focus came by the keyboard: only then is its edge shown
-        self.clicked.connect(lambda _checked=False: self.open_requested.emit(False))
+        self._mouse_press = False   # distinguishes a pointer click from assistive-tech click()
+        self.clicked.connect(self._on_clicked)
+
+    def _on_clicked(self) -> None:
+        by_keyboard = not self._mouse_press or self._by_keys
+        self._mouse_press = False
+        if by_keyboard:
+            self._by_keys = True
+        self.open_requested.emit(by_keyboard)
 
     def open_menu(self) -> None:
+        self._mouse_press = False
         self._by_keys = True
         self.open_requested.emit(True)
 
@@ -113,10 +122,12 @@ class EnhancementsButton(SummaryButton):
         super().focusOutEvent(event)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
+        self._mouse_press = True
         self._by_keys = False
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        self._mouse_press = False
         self._by_keys = True
         super().keyPressEvent(event)
 
@@ -144,6 +155,7 @@ class EnhancementsPopup(QFrame):
         super().__init__(parent, flags)
         self.setProperty("role", "popup")
         self.setFocusPolicy(Qt.StrongFocus)
+        i18n.bind_text(self, "Inference Enhancements", "setAccessibleName")
         self._layout = QVBoxLayout(self)
         self._layout.setSizeConstraint(QLayout.SetNoConstraint)
         self.head = QWidget(self)
@@ -162,6 +174,7 @@ class EnhancementsPopup(QFrame):
         self._layout.addLayout(self.grid)
         self._boxes: list[LabeledControl] = []
         self._anchor: QWidget | None = None
+        self._opened_by_keyboard = False
         self._downward = True       # it hangs below its button (above when nothing fits below)
         self._joined = False        # it lies on the button's edge line (not when a short screen clamps it)
         theme.notifier.changed.connect(self.rescale)
@@ -294,6 +307,7 @@ class EnhancementsPopup(QFrame):
         """Show the panel under ``button``. With ``keyboard`` the first control takes the focus
         (the user came by the keys), otherwise the frame keeps it and Tab reaches the controls."""
         self._anchor = button
+        self._opened_by_keyboard = bool(keyboard)
         self.setAttribute(Qt.WA_NoMouseReplay, False)
         self.place_at(button)
         # it opens the way every list does: drawn whole, then the fade and the settle, joined to
@@ -365,6 +379,8 @@ class EnhancementsPopup(QFrame):
         super().hideEvent(event)
         popup_motion.settle_now(self)
         anchor = self._anchor
+        restore_focus = self._opened_by_keyboard
+        self._opened_by_keyboard = False
         popup_motion.let_go(self, anchor)
         self.closed.emit()
         settle = getattr(anchor, "settle_look", None)
@@ -373,6 +389,20 @@ class EnhancementsPopup(QFrame):
                 settle()
             except RuntimeError:        # the button is already deleted (the window closing)
                 pass
+        if restore_focus and anchor is not None:
+            from PySide6.QtCore import QTimer
+
+            def _give_focus() -> None:
+                try:
+                    if anchor.isVisible() and anchor.isEnabled():
+                        win = anchor.window()
+                        active = QApplication.activeWindow()
+                        if active is None or active is win:
+                            anchor.setFocus(Qt.OtherFocusReason)
+                except RuntimeError:
+                    pass
+
+            QTimer.singleShot(0, _give_focus)
 
 
 __all__ = ["EnhancementsButton", "EnhancementsPopup", "POPUP_MIN_WIDTH", "POPUP_MAX_WIDTH", "POPUP_COLUMN", "POPUP_GAP",

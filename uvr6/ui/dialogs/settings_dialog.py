@@ -1509,6 +1509,7 @@ class _LogPage(_Page):
         self.layout_.addWidget(self.description)
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
+        self.text.setTabChangesFocus(True)
         self.text.setProperty("role", "log")
         self.text.setLineWrapMode(QPlainTextEdit.WidgetWidth)
         self.text.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -2344,6 +2345,7 @@ class SettingsDialog(QDialog):
 
         page_fade.switch(self.stack, lambda: self.stack.setCurrentIndex(row), page_fade.SETTINGS_MS)
         QTimer.singleShot(0, self._fit_page_minimum)
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
         if attr == "downloads" and page.catalog is None:
             page.load()
         # a page change hands the focus to the page, not to its first control (the stack would),
@@ -2362,6 +2364,7 @@ class SettingsDialog(QDialog):
         super().showEvent(event)
         self._focus_page()
         QTimer.singleShot(0, self._fit_page_minimum)
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
 
     def show_page(self, name: str) -> None:
         name = page_key(name)

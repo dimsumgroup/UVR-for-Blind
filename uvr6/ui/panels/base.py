@@ -336,9 +336,17 @@ class DisclosureBar(QPushButton):
         theme.notifier.changed.connect(self.rescale)
         self.rescale()
 
+    def _sync_accessibility(self) -> None:
+        state = tr("expanded") if self.isChecked() else tr("collapsed")
+        parts = [self._title]
+        if self._info:
+            parts.append(self._info)
+        parts.append(state)
+        self.setAccessibleName(", ".join(p for p in parts if p))
+
     def _retranslate(self) -> None:
         self._title = tr("Advanced Controls")
-        self.setAccessibleName(self._title)
+        self._sync_accessibility()
         self.update()
 
     def text(self) -> str:
@@ -356,12 +364,17 @@ class DisclosureBar(QPushButton):
             return result
         return super().event(event)
 
-    def _after_toggle(self, _on: bool) -> None:
+    def _after_toggle(self, on: bool) -> None:
         """The drawer opens or shuts and the window may move the bar from under the pointer without
         a leave event: the hover highlight is checked against where the pointer really is, now and
         once the drawer has settled."""
         from PySide6.QtCore import QTimer
 
+        self._sync_accessibility()
+        if self.isVisible():
+            from uvr6.ui import accessibility
+
+            accessibility.announce(self, self.accessibleName())
         self._check_hover()
         QTimer.singleShot(400, self._check_hover)
 
@@ -448,6 +461,7 @@ class DisclosureBar(QPushButton):
 
             def apply():
                 self._info = text or ""
+                self._sync_accessibility()
                 self._place_menu_button()
                 self.update()
 

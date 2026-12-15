@@ -486,6 +486,10 @@ class InputManager(QWidget):
         super().showEvent(event)
         self._fit_buttons()         # whatever changed the words while it was closed
         self.refresh()
+        from PySide6.QtCore import QTimer
+        from uvr6.ui import windows
+
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
 
 
 class ToolInputSource:

@@ -2348,7 +2348,12 @@ class AutoMashupWindow(QWidget):
                 now = self._seconds_now()
                 target = {Qt.Key_Left: now - step, Qt.Key_Right: now + step, Qt.Key_Home: 0.0,
                           Qt.Key_End: self.mixer.duration_seconds}[key]
-                self.seek_seconds(max(0.0, min(target, self.mixer.duration_seconds)))
+                clamped = max(0.0, min(target, self.mixer.duration_seconds))
+                self.seek_seconds(clamped)
+                from uvr6.ui import accessibility
+                from uvr6.ui.waveform.view import format_clock
+
+                accessibility.announce(self, format_clock(clamped, millis=False))
                 event.accept()
                 return
         super().keyPressEvent(event)
@@ -2362,6 +2367,9 @@ class AutoMashupWindow(QWidget):
             self._show_position(0)
         self._fit()
         QTimer.singleShot(0, self._settle)
+        from uvr6.ui import windows
+
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
         if not self.hasFocus() and self.focusWidget() is None:
             self.setFocus(Qt.OtherFocusReason)    # the window takes the keys (Space, the arrows), no control lights up
 

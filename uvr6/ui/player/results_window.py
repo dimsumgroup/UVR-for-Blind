@@ -1728,13 +1728,24 @@ class ResultsWindow(QWidget):
             current = self.engine.position / self._rate() if self._rate() else 0.0
             target = {Qt.Key_Left: current - step, Qt.Key_Right: current + step, Qt.Key_Home: 0.0,
                       Qt.Key_End: self.mixer.duration_seconds}[key]
-            self.seek_seconds(max(0.0, min(target, self.mixer.duration_seconds)))
+            clamped = max(0.0, min(target, self.mixer.duration_seconds))
+            self.seek_seconds(clamped)
+            from uvr6.ui import accessibility
+            from uvr6.ui.waveform.view import format_clock
+
+            accessibility.announce(self, format_clock(clamped, millis=False))
             event.accept()
             return
         if self.practice.handle_key(event):      # only while the Practice bar is open
             event.accept()
             return
         super().keyPressEvent(event)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        from uvr6.ui import windows
+
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
 
     def closeEvent(self, event) -> None:
         self._load_serial += 1

@@ -1030,6 +1030,9 @@ class HelpWindow(QWidget):
         self.show()
         self.raise_()
         self.activateWindow()
+        from uvr6.ui import windows
+
+        QTimer.singleShot(0, lambda: windows.order_tabs(self))
 
     def current_page(self) -> str:
         for name, page in self.pages.items():

@@ -28,12 +28,16 @@ topic's simple text, and names itself with the topic's title when nothing else n
 from __future__ import annotations
 
 import logging
+import os
+import sys
 from collections import deque
 from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import QApplication, QPushButton, QToolButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QMenu, QPlainTextEdit, QPushButton, QScrollArea, QTextEdit, QToolButton, QWidget,
+)
 
 from uvr6.ui.i18n import tr_noop
 
@@ -87,8 +91,6 @@ def native_keys(keys: str) -> str:
     # off the Mac the native text is the portable text put through the translator: with Qt's own catalog
     # loaded Spanish would read "Control+Intro", and the help texts write the keys as
     # they are printed on the keyboard
-    import sys
-
     form = QKeySequence.NativeText if sys.platform == "darwin" else QKeySequence.PortableText
     return QKeySequence(keys).toString(form)
 
@@ -109,7 +111,7 @@ def announcements_enabled() -> bool:
 
 
 def supports_announcements() -> bool:
-    """Whether this Qt has the announcement event (6.8 and newer)."""
+    """Whether this Qt has the announcement event (6.8 and newer, required for VoiceOver speech)."""
     try:
         from PySide6.QtGui import QAccessibleAnnouncementEvent  # noqa: F401
     except ImportError:
@@ -117,8 +119,8 @@ def supports_announcements() -> bool:
     return True
 
 
-def announce(widget: QWidget | None, text: str) -> bool:
-    """Say ``text`` through the screen reader, politely (no focus move, no system sound), from
+def announce(widget: QWidget | None, text: str, *, assertive: bool = False) -> bool:
+    """Say ``text`` through the screen reader (no focus move, no system sound), from
     ``widget`` (the window or the control the news is about). Returns True when an event went out.
     Nothing is said with the announcements off, without a widget, or on a Qt before 6.8."""
     global _spoken_count
@@ -132,6 +134,13 @@ def announce(widget: QWidget | None, text: str) -> bool:
         return False
     try:
         event = QAccessibleAnnouncementEvent(widget, text)
+        if hasattr(event, "setPoliteness") and hasattr(QAccessible, "AnnouncementPoliteness"):
+            politeness = (
+                QAccessible.AnnouncementPoliteness.Assertive
+                if assertive
+                else QAccessible.AnnouncementPoliteness.Polite
+            )
+            event.setPoliteness(politeness)
         QAccessible.updateAccessibility(event)
     except RuntimeError:        # the widget is gone
         return False
@@ -211,6 +220,142 @@ def enter_activation_installed() -> bool:
     return _enter_filter is not None
 
 
+# --- full Tab navigation on macOS -----------------------------------------------------------------
+def _is_tab_target(candidate: QWidget, scope: QWidget, current: QWidget | None) -> bool:
+    """Whether ``candidate`` can take Tab focus inside ``scope``."""
+    if candidate is current or candidate is scope:
+        return False
+    try:
+        if candidate.window() is not scope.window():
+            return False
+        if not candidate.isVisible() or not candidate.isEnabled():
+            return False
+        if not (candidate.focusPolicy() & Qt.TabFocus):
+            return False
+        if candidate.focusProxy() is not None:
+            return False
+        # Inside a popup frame, never leave the popup.
+        if scope is not scope.window() and not scope.isAncestorOf(candidate):
+            return False
+    except RuntimeError:
+        return False
+    return True
+
+
+def _reveal_in_scroll_areas(widget: QWidget) -> None:
+    """Ensure ``widget`` is visible inside any enclosing QScrollArea or BoundedDrawer."""
+    parent = widget.parentWidget()
+    while parent is not None:
+        try:
+            reveal = getattr(parent, "ensure_visible", None)
+            if callable(reveal):
+                reveal(widget)
+            elif isinstance(parent, QScrollArea):
+                parent.ensureWidgetVisible(widget, 0, 12)
+            parent = parent.parentWidget()
+        except RuntimeError:
+            break
+
+
+def next_tab_widget(scope: QWidget, current: QWidget | None, forward: bool = True) -> QWidget | None:
+    """Walk Qt's focus chain inside ``scope`` and return the next Tab-focusable widget,
+    independent of macOS's system-wide Keyboard Navigation preference."""
+    start = current if (current is not None and (current is scope or scope.isAncestorOf(current))) else scope
+    step = (lambda w: w.nextInFocusChain()) if forward else (lambda w: w.previousInFocusChain())
+    seen: set[int] = {id(start)}
+    try:
+        node = step(start)
+    except RuntimeError:
+        return None
+    while node is not None and id(node) not in seen:
+        seen.add(id(node))
+        if _is_tab_target(node, scope, current):
+            return node
+        try:
+            node = step(node)
+        except RuntimeError:
+            return None
+    return None
+
+
+class MacTabNavigation(QObject):
+    """Ensure Tab and Shift+Tab reach every Tab-focusable control on macOS (buttons, combo boxes,
+    check boxes, sliders, disclosure bars) even when macOS System Settings -> Keyboard ->
+    Keyboard navigation is turned off.
+
+    Respects QMenu popups, editable multi-line text fields with tabChangesFocus() == False,
+    popup frames (EnhancementsPopup), roving tabindex (SegmentedControl), and the reading order
+    installed by ``windows.order_tabs``."""
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if event.type() != QEvent.KeyPress:
+            return False
+        key = event.key()
+        if key not in (Qt.Key_Tab, Qt.Key_Backtab):
+            return False
+        mods = event.modifiers() & ~Qt.KeypadModifier
+        if mods & ~Qt.ShiftModifier:
+            return False
+        try:
+            popup = QApplication.activePopupWidget()
+            if isinstance(popup, QMenu):
+                return False
+            focus_widget = QApplication.focusWidget()
+            if focus_widget is None and isinstance(obj, QWidget):
+                focus_widget = obj
+            if isinstance(focus_widget, (QPlainTextEdit, QTextEdit)) and not focus_widget.isReadOnly() \
+                    and not focus_widget.tabChangesFocus():
+                return False
+            if popup is not None:
+                scope = popup
+            elif focus_widget is not None:
+                scope = focus_widget.window()
+            else:
+                scope = QApplication.activeWindow()
+            if scope is None:
+                return False
+            forward = (key == Qt.Key_Tab) and not bool(mods & Qt.ShiftModifier)
+            target = next_tab_widget(scope, focus_widget, forward=forward)
+            if target is None:
+                return False
+            reason = Qt.TabFocusReason if forward else Qt.BacktabFocusReason
+            target.setFocus(reason)
+            _reveal_in_scroll_areas(target)
+        except RuntimeError:
+            return False
+        return True
+
+
+_mac_tab_filter: MacTabNavigation | None = None
+
+
+def install_mac_tab_navigation(app: QApplication | None = None, *, force: bool = False) -> MacTabNavigation | None:
+    """Install ``MacTabNavigation`` on macOS (or anywhere when ``force=True`` for testing).
+    Set ``UVR6_MAC_FULL_TAB=off`` to restore Qt's platform-default macOS Tab filtering."""
+    global _mac_tab_filter
+    if not force:
+        if sys.platform != "darwin":
+            return None
+        if os.environ.get("UVR6_MAC_FULL_TAB", "").strip().lower() == "off":
+            return None
+    app = app or QApplication.instance()
+    if app is None:
+        return None
+    if _mac_tab_filter is None:
+        _mac_tab_filter = MacTabNavigation(app)
+        from uvr6.ui import event_hub
+
+        event_hub.install(_mac_tab_filter, (QEvent.KeyPress,), app)
+        from uvr6.ui import theme
+
+        theme.lift_during_restyle(_mac_tab_filter)
+    return _mac_tab_filter
+
+
+def mac_tab_navigation_installed() -> bool:
+    return _mac_tab_filter is not None
+
+
 # --- the focus comes back to the opener -----------------------------------------------------------
 class FocusReturn(QObject):
     """Remembers which control of the main window opened a secondary window, and gives it the
@@ -269,4 +414,5 @@ class FocusReturn(QObject):
 __all__ = ["Shortcut", "SHORTCUTS", "shortcut_for", "shortcut_keys", "native_keys", "announce",
            "set_announcements_enabled", "announcements_enabled", "supports_announcements", "recent_announcements",
            "spoken_count", "clear_announcements", "EnterActivatesButtons", "install_enter_activation",
-           "enter_activation_installed", "FocusReturn"]
+           "enter_activation_installed", "MacTabNavigation", "install_mac_tab_navigation",
+           "mac_tab_navigation_installed", "next_tab_widget", "FocusReturn"]

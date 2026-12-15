@@ -940,6 +940,8 @@ class PathRow(QWidget):
         self.entry.setReadOnly(True)
         self.entry.setProperty("role", "path")      # the file rows' own look in the light family (theme.path_bg)
         self.entry.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        if button_text:
+            self.entry.setAccessibleName(button_text)
         self.browse = IconButton("folder.svg")
         i18n.bind_text(self.browse, "Open the folder", "setAccessibleName")
         self.layout_.addWidget(self.button)
@@ -955,9 +957,15 @@ class PathRow(QWidget):
         self.rescale()
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
-        if obj is self.entry and event.type() == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton \
-                and self.entry.isReadOnly() and self.entry.rect().contains(event.position().toPoint()):
-            self.entry_clicked.emit()
+        if obj is self.entry and self.entry.isReadOnly():
+            if event.type() == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton \
+                    and self.entry.rect().contains(event.position().toPoint()):
+                self.entry_clicked.emit()
+            elif event.type() == QEvent.KeyPress and not event.isAutoRepeat() \
+                    and not (event.modifiers() & ~Qt.KeypadModifier) \
+                    and event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+                self.entry_clicked.emit()
+                return True
         return super().eventFilter(obj, event)
 
     BUTTON_WIDTH = 150   # the least width of the row's button at scale 1.0: one button column for every row
@@ -1098,6 +1106,7 @@ class ConsoleWidget(QPlainTextEdit):
         super().__init__(parent)
         self.setProperty("role", "console")
         self.setReadOnly(True)
+        self.setTabChangesFocus(True)
         self.setUndoRedoEnabled(False)
         self.setMaximumBlockCount(5000)
         self.setContextMenuPolicy(Qt.CustomContextMenu)
