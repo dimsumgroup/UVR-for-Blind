@@ -38,7 +38,7 @@ jobs:
         run: |
           sh -n packaging/macos/build_local.sh
           bash -n packaging/macos/build_local.sh
-          python -m py_compile run_uvr6.py uvr6/paths.py uvr6/web/__init__.py uvr6/web/picker.py uvr6/web/state.py uvr6/web/server.py packaging/macos/make_icon.py
+          python -m py_compile run_uvr6.py uvr6/paths.py uvr6/web/__init__.py uvr6/web/picker.py uvr6/web/state.py uvr6/web/server.py uvr6/web/tray_macos.py packaging/macos/make_icon.py
 
       - name: Run Web UI accessibility & backend tests
         run: python -m pytest -v tests/

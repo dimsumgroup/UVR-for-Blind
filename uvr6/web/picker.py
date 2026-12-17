@@ -43,6 +43,7 @@ def pick_audio_files(prompt: str = "Select audio files for UVR for Blind") -> tu
     """Open macOS Finder multi-file picker and return ``(paths, error)``."""
     safe_prompt = prompt.replace("\\", "\\\\").replace('"', '\\"')
     script = (
+        'activate\n'
         f'set chosenFiles to choose file with prompt "{safe_prompt}" with multiple selections allowed\n'
         'set outLines to {}\n'
         'repeat with f in chosenFiles\n'
@@ -63,7 +64,7 @@ def pick_audio_files(prompt: str = "Select audio files for UVR for Blind") -> tu
 def pick_single_audio_file(prompt: str = "Select an audio file for UVR for Blind") -> tuple[str, str]:
     """Open macOS Finder single-file picker and return ``(path, error)``."""
     safe_prompt = prompt.replace("\\", "\\\\").replace('"', '\\"')
-    script = f'return POSIX path of (choose file with prompt "{safe_prompt}")'
+    script = f'activate\nreturn POSIX path of (choose file with prompt "{safe_prompt}")'
     ok, out, err = _osascript(script)
     if not ok:
         return "", err
@@ -74,7 +75,7 @@ def pick_single_audio_file(prompt: str = "Select an audio file for UVR for Blind
 def pick_folder(prompt: str = "Select output folder for UVR for Blind") -> tuple[str, str]:
     """Open macOS Finder folder picker and return ``(folder_path, error)``."""
     safe_prompt = prompt.replace("\\", "\\\\").replace('"', '\\"')
-    script = f'return POSIX path of (choose folder with prompt "{safe_prompt}")'
+    script = f'activate\nreturn POSIX path of (choose folder with prompt "{safe_prompt}")'
     ok, out, err = _osascript(script)
     if not ok:
         return "", err

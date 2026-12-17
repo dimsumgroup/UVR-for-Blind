@@ -203,6 +203,10 @@ class AppState:
             "speed_bps": 0.0,
             "eta_seconds": None,
             "error": "",
+            "queue_index": 0,
+            "queue_total": 0,
+            "completed_keys": [],
+            "failed_items": [],
         }
 
         self._device_info: dict[str, Any] = {
@@ -439,71 +443,171 @@ class AppState:
         }
 
     def start_download(self, entry_key: str) -> tuple[bool, str]:
+        return self.start_downloads([entry_key] if entry_key else [])
+
+    def start_downloads(self, entry_keys: list[str]) -> tuple[bool, str]:
         with self._lock:
             if self._dl_status["running"]:
                 return False, "A model download is already in progress."
         if self._catalog is None:
             self.get_catalog(refresh=False)
-        entry = self._catalog.find(entry_key) if self._catalog is not None else None
-        if entry is None:
-            return False, f"Catalog entry not found: {entry_key}"
+        if self._catalog is None:
+            return False, "Model catalog could not be loaded."
+
+        entries = []
+        seen: set[str] = set()
+        for raw_key in entry_keys:
+            key = str(raw_key or "").strip()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            entry = self._catalog.find(key)
+            if entry is not None:
+                entries.append(entry)
+
+        if not entries:
+            return False, "No valid catalog models were selected."
 
         cancel = CancelToken()
+        first = entries[0]
+        total = len(entries)
         with self._lock:
             self._dl_cancel = cancel
             self._dl_status = {
                 "running": True,
-                "entry_key": entry.key,
-                "name": entry.name,
+                "entry_key": first.key,
+                "name": first.name,
                 "file_name": "",
                 "percent": 0.0,
                 "speed_bps": 0.0,
                 "eta_seconds": None,
                 "error": "",
+                "queue_index": 1,
+                "queue_total": total,
+                "completed_keys": [],
+                "failed_items": [],
             }
-        self.events.publish("download_start", dict(self._dl_status))
+            start_payload = dict(self._dl_status)
+        self.events.publish("download_start", start_payload)
 
         def worker() -> None:
-            announced: set[int] = set()
+            downloader = ModelDownloader()
+            completed_keys: list[str] = []
+            failed_items: list[dict[str, str]] = []
 
-            def on_prog(p: DownloadProgress) -> None:
-                pct = round(p.overall_fraction * 100.0, 1)
-                milestone = None
-                for mark in (25, 50, 75):
-                    if pct >= mark and mark not in announced:
-                        announced.add(mark)
-                        milestone = mark
+            for idx, entry in enumerate(entries, start=1):
+                if cancel.is_cancelled:
+                    break
+                announced: set[int] = set()
                 with self._lock:
                     self._dl_status.update({
-                        "file_name": p.file_name,
-                        "percent": pct,
-                        "speed_bps": p.speed_bps,
-                        "eta_seconds": p.eta_seconds,
+                        "entry_key": entry.key,
+                        "name": entry.name,
+                        "file_name": "",
+                        "percent": 0.0,
+                        "speed_bps": 0.0,
+                        "eta_seconds": None,
+                        "error": "",
+                        "queue_index": idx,
+                        "queue_total": total,
+                        "completed_keys": list(completed_keys),
+                        "failed_items": list(failed_items),
+                    })
+                    item_start_payload = dict(self._dl_status)
+                if idx > 1:
+                    self.events.publish("download_start", item_start_payload)
+
+                def on_prog(p: DownloadProgress, _announced: set[int] = announced) -> None:
+                    pct = round(p.overall_fraction * 100.0, 1)
+                    milestone = None
+                    for mark in (25, 50, 75):
+                        if pct >= mark and mark not in _announced:
+                            _announced.add(mark)
+                            milestone = mark
+                    with self._lock:
+                        self._dl_status.update({
+                            "file_name": p.file_name,
+                            "percent": pct,
+                            "speed_bps": p.speed_bps,
+                            "eta_seconds": p.eta_seconds,
+                        })
+                        payload = dict(self._dl_status)
+                    if milestone is not None:
+                        payload["milestone"] = milestone
+                    self.events.publish("download_progress", payload)
+
+                try:
+                    downloader.download(entry, cancel=cancel, progress=on_prog)
+                    completed_keys.append(entry.key)
+                    self.registry.refresh()
+                    with self._lock:
+                        self._dl_status.update({
+                            "percent": 100.0,
+                            "completed_keys": list(completed_keys),
+                            "failed_items": list(failed_items),
+                        })
+                        item_done = dict(self._dl_status)
+                    self.events.publish("download_item_done", item_done)
+                    self.events.publish("models_updated", self.installed_models(refresh=False))
+                except DownloadCancelled:
+                    with self._lock:
+                        self._dl_status.update({
+                            "running": False,
+                            "error": "Download cancelled.",
+                            "completed_keys": list(completed_keys),
+                            "failed_items": list(failed_items),
+                        })
+                        payload = dict(self._dl_status)
+                    self.events.publish("download_cancelled", payload)
+                    return
+                except (DownloadError, Exception) as exc:  # noqa: BLE001
+                    log.exception("model download failed for %s", entry.key)
+                    failed_items.append({"key": entry.key, "name": entry.name, "error": str(exc)})
+                    with self._lock:
+                        self._dl_status.update({
+                            "error": str(exc),
+                            "failed_items": list(failed_items),
+                        })
+
+            if cancel.is_cancelled:
+                with self._lock:
+                    self._dl_status.update({
+                        "running": False,
+                        "error": "Download cancelled.",
+                        "completed_keys": list(completed_keys),
+                        "failed_items": list(failed_items),
                     })
                     payload = dict(self._dl_status)
-                if milestone is not None:
-                    payload["milestone"] = milestone
-                self.events.publish("download_progress", payload)
-
-            try:
-                ModelDownloader().download(entry, cancel=cancel, progress=on_prog)
-                self.registry.refresh()
-                with self._lock:
-                    self._dl_status.update({"running": False, "percent": 100.0, "error": ""})
-                    done_payload = dict(self._dl_status)
-                self.events.publish("download_done", done_payload)
-                self.events.publish("models_updated", self.installed_models(refresh=False))
-            except DownloadCancelled:
-                with self._lock:
-                    self._dl_status.update({"running": False, "error": "Download cancelled."})
-                    payload = dict(self._dl_status)
                 self.events.publish("download_cancelled", payload)
-            except (DownloadError, Exception) as exc:  # noqa: BLE001
-                log.exception("model download failed")
+                return
+
+            if not completed_keys and failed_items:
+                err_msg = failed_items[-1]["error"]
                 with self._lock:
-                    self._dl_status.update({"running": False, "error": str(exc)})
+                    self._dl_status.update({
+                        "running": False,
+                        "error": err_msg,
+                        "completed_keys": list(completed_keys),
+                        "failed_items": list(failed_items),
+                    })
                     payload = dict(self._dl_status)
                 self.events.publish("download_error", payload)
+                return
+
+            with self._lock:
+                self._dl_status.update({
+                    "running": False,
+                    "percent": 100.0,
+                    "error": "",
+                    "completed_keys": list(completed_keys),
+                    "failed_items": list(failed_items),
+                })
+                done_payload = {
+                    **self._dl_status,
+                    "completed_count": len(completed_keys),
+                    "failed_count": len(failed_items),
+                }
+            self.events.publish("download_done", done_payload)
 
         t = threading.Thread(target=worker, daemon=True, name="uvr-download")
         with self._lock:

@@ -31,6 +31,9 @@ for pkg in (
     "spafe",
     "matchering",
     "certifi",
+    "objc",
+    "Foundation",
+    "AppKit",
 ):
     try:
         hiddenimports.extend(collect_submodules(pkg))
@@ -131,6 +134,7 @@ app = BUNDLE(
         "CFBundleVersion": "6.0.0",
         "NSHighResolutionCapable": True,
         "LSMinimumSystemVersion": "12.0",
+        "LSUIElement": True,
         "NSAppleEventsUsageDescription": (
             "UVR for Blind uses Apple Events to open the native macOS Finder file and folder picker."
         ),

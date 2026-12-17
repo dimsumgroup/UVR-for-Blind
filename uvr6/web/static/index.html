@@ -28,13 +28,7 @@
           </select>
         </div>
         <button type="button" id="btn-contrast" class="btn btn-secondary" aria-pressed="false" data-i18n="high_contrast_toggle">高對比模式</button>
-        <button type="button" id="btn-quit" class="btn btn-danger" data-i18n="quit_app">結束程式</button>
       </div>
-    </div>
-    <div id="quit-confirm-bar" class="confirm-bar" hidden>
-      <span data-i18n="quit_confirm_prompt">確定要關閉 UVR for Blind 背景伺服器嗎？</span>
-      <button type="button" id="btn-quit-confirm" class="btn btn-danger" data-i18n="quit_confirm_yes">確認結束</button>
-      <button type="button" id="btn-quit-cancel" class="btn btn-secondary" data-i18n="cancel">取消</button>
     </div>
   </header>
 
@@ -305,11 +299,17 @@
       </div>
 
       <p id="dl-count-text" class="hint" aria-live="polite"></p>
+      <div class="button-row" role="group" aria-label="批次下載操作" data-i18n-aria="dl_batch_group_label">
+        <button type="button" id="btn-dl-select-all" class="btn btn-secondary" data-i18n="btn_dl_select_all">全選目前篩選結果</button>
+        <button type="button" id="btn-dl-clear-selection" class="btn btn-secondary" disabled data-i18n="btn_dl_clear_selection">取消全選</button>
+        <button type="button" id="btn-dl-start-selected" class="btn btn-primary" disabled data-i18n="btn_dl_start_selected">下載已選取的模型（0 個）</button>
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <caption class="sr-only" data-i18n="dl_table_caption">可下載的分離模型清單</caption>
           <thead>
             <tr>
+              <th scope="col" data-i18n="col_select">選取</th>
               <th scope="col" data-i18n="col_model_name">模型名稱</th>
               <th scope="col" data-i18n="col_arch">架構</th>
               <th scope="col" data-i18n="col_type">類型</th>

@@ -58,15 +58,17 @@ def test_web_backend_imports_no_pyside6_or_qt() -> None:
     import uvr6.web.picker  # noqa: F401
     import uvr6.web.server  # noqa: F401
     import uvr6.web.state  # noqa: F401
+    import uvr6.web.tray_macos  # noqa: F401
 
     forbidden = [m for m in sys.modules if m == "PySide6" or m.startswith("PySide6.") or m == "uvr6.ui" or m.startswith("uvr6.ui.")]
     assert forbidden == [], f"Web UI must not import Qt/PySide6 modules: {forbidden}"
 
 
 def test_parse_args_ignores_macos_psn_flag() -> None:
-    args = parse_args(["-psn_0_123456", "--port", "17890", "--no-browser"])
+    args = parse_args(["-psn_0_123456", "--port", "17890", "--no-browser", "--no-tray"])
     assert args.port == 17890
     assert args.no_browser is True
+    assert args.no_tray is True
     assert args.inputs == []
 
 
@@ -80,6 +82,14 @@ def test_index_html_wcag_and_voiceover_structure() -> None:
 
     # Unique IDs
     assert len(parser.ids) == len(set(parser.ids)), "Duplicate HTML element IDs found"
+
+    # Quit button and confirm bar must NOT clutter the web header (handled via macOS VO+M+M Status Bar)
+    assert "btn-quit" not in parser.ids
+    assert "quit-confirm-bar" not in parser.ids
+
+    # Batch model download controls must exist
+    for required_id in ("btn-dl-select-all", "btn-dl-clear-selection", "btn-dl-start-selected"):
+        assert required_id in parser.ids, f"Missing batch download button #{required_id}"
 
     # Required semantic landmarks & skip link
     tag_names = [t for t, _ in parser.tags]
@@ -301,3 +311,55 @@ def test_server_sse_event_delivery(live_server: UVRWebServer) -> None:
         assert b"hello-voiceover" in second_chunk
     finally:
         conn.close()
+
+
+def test_server_batch_model_download_queue(live_server: UVRWebServer, monkeypatch) -> None:
+    from uvr6.web import state as state_mod
+
+    auth_hdr = {"X-UVR-Token": live_server.token, "Content-Type": "application/json"}
+    status, _, raw = _req(live_server, "GET", "/api/catalog?refresh=0", headers=auth_hdr)
+    assert status == 200
+    entries = json.loads(raw)["entries"]
+    assert len(entries) >= 2
+    keys = [entries[0]["key"], entries[1]["key"]]
+
+    downloaded_keys: list[str] = []
+
+    def fake_download(self, entry, *, cancel=None, progress=None, skip_existing=True):
+        downloaded_keys.append(entry.key)
+        return []
+
+    monkeypatch.setattr(state_mod.ModelDownloader, "download", fake_download)
+
+    sub = live_server.state.events.subscribe()
+    try:
+        status, _, raw = _req(
+            live_server,
+            "POST",
+            "/api/download",
+            headers=auth_hdr,
+            body=json.dumps({"keys": keys}).encode("utf-8"),
+        )
+        assert status == 202
+        assert json.loads(raw)["ok"] is True
+
+        done_event = None
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            try:
+                ev = sub.get(timeout=0.2)
+            except Exception:
+                continue
+            if ev["type"] == "download_done":
+                done_event = ev["data"]
+                break
+
+        assert done_event is not None, "Expected download_done event for batch queue"
+        assert downloaded_keys == keys
+        assert done_event["queue_total"] == 2
+        assert done_event["completed_count"] == 2
+        assert done_event["failed_count"] == 0
+        assert done_event["completed_keys"] == keys
+    finally:
+        live_server.state.events.unsubscribe(sub)
+

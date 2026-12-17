@@ -231,10 +231,11 @@ UVR for Blind — macOS 無障礙網頁版使用說明 / First Launch Guide
    請在「UVR for Blind.app」上按 Control + 點選（或 VoiceOver 按 VO+Shift+M）→ 選擇「打開」→ 再點選「打開」；
    或到「系統設定 → 隱私權與安全性」點選「仍要打開」。
 3. 啟動後會自動開啟瀏覽器（Safari 或 Chrome）顯示無障礙操作介面（預設繁體中文，頂部可切換 English）。
-4. 支援標準 Tab 鍵與 macOS VoiceOver（VO+Command+H 跳標題、VO+U 轉輪），完全沒有 Qt 假對話框干擾。
-5. 模型預設儲存在：~/Library/Application Support/UVR/models
+4. 按 VO+M 連按兩下可前往 macOS 狀態列（時間與電池電量旁），打開「UVR for Blind」即可重新開啟網頁、開啟資料夾或結束程式。
+5. 支援標準 Tab 鍵與 macOS VoiceOver（VO+Command+H 跳標題、VO+U 轉輪），完全沒有 Qt 假對話框干擾。
+6. 模型預設儲存在：~/Library/Application Support/UVR/models
    輸出音訊預設儲存在：~/UVR Conversions
-6. 編譯完成並複製好 App 後，可直接將原本的原始碼資料夾移到垃圾桶清空，不會殘留任何編譯暫存檔。
+7. 編譯完成並複製好 App 後，可直接將原本的原始碼資料夾移到垃圾桶清空，不會殘留任何編譯暫存檔。
 
 [English]
 1. Drag "UVR for Blind.app" into the "Applications" folder.
@@ -242,7 +243,9 @@ UVR for Blind — macOS 無障礙網頁版使用說明 / First Launch Guide
    "UVR for Blind.app" -> Open -> Open (or System Settings -> Privacy & Security -> Open Anyway).
 3. Launching the app starts the local server (127.0.0.1 only) and opens the accessible
    HTML5 + WAI-ARIA interface in your default browser.
-4. Models are stored in: ~/Library/Application Support/UVR/models
+4. Press VO+M twice to reach the macOS Status Bar (next to Clock and Battery), open
+   "UVR for Blind" to reopen the Web UI, open folders, or quit the app.
+5. Models are stored in: ~/Library/Application Support/UVR/models
    Outputs default to: ~/UVR Conversions
 EOF
 

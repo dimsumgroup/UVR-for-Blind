@@ -425,7 +425,11 @@ class UVRWebServer:
                     return
 
                 if path == "/api/download":
-                    ok, msg = app_server.state.start_download(str(body.get("key") or ""))
+                    raw_keys = body.get("keys")
+                    if isinstance(raw_keys, list):
+                        ok, msg = app_server.state.start_downloads([str(k) for k in raw_keys])
+                    else:
+                        ok, msg = app_server.state.start_download(str(body.get("key") or ""))
                     status = HTTPStatus.ACCEPTED if ok else HTTPStatus.BAD_REQUEST
                     self._send_json({"ok": ok, "error": msg}, status)
                     return
@@ -596,6 +600,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--user-data-dir", help="settings, logs and presets folder")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"local port (default: {DEFAULT_PORT}, 0 for auto)")
     parser.add_argument("--no-browser", action="store_true", help="start local server without automatically opening a browser")
+    parser.add_argument("--no-tray", action="store_true", help="disable the macOS Status Bar menu extra")
     parser.add_argument("--debug", action="store_true", help="verbose logging")
     parser.add_argument("inputs", nargs="*", help="optional audio files or folders to preload")
     return parser.parse_args(filtered)
@@ -646,6 +651,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"UVR for Blind Web UI: {server.auth_url}", flush=True)
     except OSError:
         pass
+
+    if not args.no_tray:
+        from uvr6.web import tray_macos
+
+        if tray_macos.is_available():
+            log.info("Starting native macOS Status Bar menu (VO+M+M).")
+            return tray_macos.run_with_macos_tray(server)
+
     server.serve_forever()
     return 0
 

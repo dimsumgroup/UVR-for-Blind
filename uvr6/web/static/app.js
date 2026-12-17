@@ -109,6 +109,12 @@
       btn_open_models_folder: "開啟模型資料夾",
       dl_active_heading: "目前下載進度",
       btn_stop_download: "停止下載",
+      dl_batch_group_label: "批次下載操作",
+      btn_dl_select_all: "全選目前篩選結果",
+      btn_dl_clear_selection: "取消全選",
+      btn_dl_start_selected: "下載已選取的模型（{count} 個）",
+      col_select: "選取",
+      select_model_aria: "選取 {name}",
       dl_table_caption: "可下載的分離模型清單",
       col_model_name: "模型名稱",
       col_arch: "架構",
@@ -120,10 +126,16 @@
       btn_download_model: "下載 {name}",
       btn_redownload_model: "檢查／補齊 {name}",
       btn_show_more: "顯示更多模型（尚有 {remain} 個）",
-      dl_count: "共找到 {total} 個模型，目前顯示前 {shown} 個（來源：{source}）。",
+      dl_count: "共找到 {total} 個模型，目前顯示前 {shown} 個，已選取 {selected} 個（來源：{source}）。",
       dl_started: "開始下載模型：{name}",
+      dl_started_batch: "開始下載（第 {idx}／{total} 個）：{name}",
       dl_progress: "下載中：{name}（{pct}%，{speed}）",
+      dl_progress_batch: "下載中（第 {idx}／{total} 個）：{name}（{pct}%，{speed}）",
+      dl_item_done: "已完成（第 {idx}／{total} 個）：{name}",
       dl_done: "模型下載完成：{name}，現在可於「音軌分離」選用。",
+      dl_done_batch: "批次下載完成：共成功 {ok} 個，失敗 {fail} 個。現在可於「音軌分離」選用。",
+      dl_selected_all: "已全選目前篩選出的 {count} 個模型。",
+      dl_cleared_selection: "已取消全部選取。",
       dl_cancelled: "已停止下載模型。",
       dl_error: "下載失敗：{error}",
       heading_tools: "音訊工具",
@@ -163,17 +175,17 @@
       msg_settings_reset: "所有設定已重設為預設值。",
       msg_models_refreshed: "已重新掃描本機模型清單。",
       msg_catalog_refreshed: "模型目錄已更新。",
-      msg_shutdown: "UVR for Blind 已安全結束，你現在可以關閉這個瀏覽器分頁。",
       msg_uploading: "正在載入檔案：{name}…",
       msg_picker_cancelled: "已取消選擇。",
       msg_milestone: "進度已達 {pct}%。",
       msg_seeked: "目前播放位置：{cur}",
       guide_items: [
+        "macOS 狀態列控制（VO+M 連按兩下）：在時間與電池電量旁可找到「UVR for Blind」，打開即可重新開啟網頁介面、開啟資料夾或結束程式。",
         "標準鍵盤導覽：按 Tab 與 Shift+Tab 可依序操作頁面上所有按鈕、下拉選單、核取方塊與音量滑桿。",
         "VoiceOver 標題跳轉：按 VO+Command+H 快速切換各主要區塊標題；按 VO+U 開啟轉輪，可依「標題」、「地標」、「表單控制項」快速移動。",
-        "為什麼不再出現假對話框：本介面使用純 HTML5 與 WAI-ARIA，移除了 Qt 浮動工具提示，因此瀏覽介面時不會一直跳出空白對話框。",
+        "批次下載模型：在「下載中心」可勾選多個模型，或按「全選目前篩選結果」後一次排隊下載全部選取的模型。",
         "快速選檔：在 macOS 上點選「從 Finder 選擇音訊檔案」會直接開啟原生 Finder 視窗，完全支援 VoiceOver 且不需額外複製大型音檔。",
-        "成品同步混音：分離完成後切到「成品播放與混音」，可用空白鍵或按鈕播放／暫停，並用獨奏、靜音、音量滑桿及前進／倒退 5 秒檢查每一條音軌。"
+        "成品同步混音：分離完成後切到「成品播放與混音」，可用按鈕播放／暫停，並用獨奏、靜音、音量滑桿及前進／倒退 5 秒檢查每一條音軌。"
       ]
     },
     "en": {
@@ -280,6 +292,12 @@
       btn_open_models_folder: "Open Models Folder",
       dl_active_heading: "Active Download",
       btn_stop_download: "Stop Download",
+      dl_batch_group_label: "Batch download actions",
+      btn_dl_select_all: "Select All Filtered",
+      btn_dl_clear_selection: "Clear Selection",
+      btn_dl_start_selected: "Download Selected ({count})",
+      col_select: "Select",
+      select_model_aria: "Select {name}",
       dl_table_caption: "Downloadable separation models",
       col_model_name: "Model Name",
       col_arch: "Architecture",
@@ -291,10 +309,16 @@
       btn_download_model: "Download {name}",
       btn_redownload_model: "Verify / Download {name}",
       btn_show_more: "Show more models ({remain} remaining)",
-      dl_count: "Found {total} models, showing first {shown} (source: {source}).",
+      dl_count: "Found {total} models, showing first {shown}, {selected} selected (source: {source}).",
       dl_started: "Downloading model: {name}",
+      dl_started_batch: "Downloading ({idx}/{total}): {name}",
       dl_progress: "Downloading {name}: {pct}% ({speed})",
+      dl_progress_batch: "Downloading ({idx}/{total}) {name}: {pct}% ({speed})",
+      dl_item_done: "Finished ({idx}/{total}): {name}",
       dl_done: "Download complete: {name}. Ready to use in Separation.",
+      dl_done_batch: "Batch download complete: {ok} succeeded, {fail} failed. Ready to use in Separation.",
+      dl_selected_all: "Selected all {count} filtered models.",
+      dl_cleared_selection: "Selection cleared.",
       dl_cancelled: "Download stopped.",
       dl_error: "Download failed: {error}",
       heading_tools: "Audio Tools",
@@ -334,15 +358,15 @@
       msg_settings_reset: "Settings reset to defaults.",
       msg_models_refreshed: "Installed models refreshed.",
       msg_catalog_refreshed: "Model catalog refreshed.",
-      msg_shutdown: "UVR for Blind has shut down safely. You can now close this browser tab.",
       msg_uploading: "Loading file: {name}...",
       msg_picker_cancelled: "Selection cancelled.",
       msg_milestone: "Progress reached {pct}%.",
       msg_seeked: "Playback position: {cur}",
       guide_items: [
+        "macOS Status Bar (press VO+M twice): find 'UVR for Blind' next to the Clock and Battery to reopen this Web UI, open folders, or quit the app cleanly.",
         "Keyboard navigation: press Tab and Shift+Tab to move through every button, dropdown, checkbox, and volume slider.",
         "VoiceOver headings & rotor: press VO+Command+H to jump between sections, or VO+U to open the Rotor for Headings, Landmarks, and Form Controls.",
-        "No ghost popups: built with pure semantic HTML5 and WAI-ARIA, removing all Qt floating tooltips that previously triggered phantom dialog announcements.",
+        "Batch model downloads: in Download Center, check multiple models or press 'Select All Filtered', then download them in one queue.",
         "Fast macOS file selection: 'Choose Audio Files in Finder' opens the native macOS Finder dialog directly with full VoiceOver support.",
         "Synchronized stem mixer: switch to Results & Mixer after separation to play/pause all stems together, toggle Solo/Mute, adjust 0-200% volume, and seek -5s/+5s."
       ]
@@ -366,7 +390,8 @@
     activePanel: "panel-separate",
     eventSource: null,
     activeMixers: new Map(),
-    ensembleSelected: new Set()
+    ensembleSelected: new Set(),
+    selectedDownloadKeys: new Set()
   };
 
   if (!I18N[state.lang]) state.lang = "zh-Hant";
@@ -485,7 +510,7 @@
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
-      if (key === "input_list_heading") return;
+      if (key === "input_list_heading" || key === "btn_dl_start_selected") return;
       el.textContent = t(key);
     });
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
@@ -511,6 +536,8 @@
     }
     if (state.catalog) {
       renderCatalogTable();
+    } else {
+      updateDownloadSelectionUI();
     }
   }
 
@@ -1048,13 +1075,12 @@
     }
   }
 
-  function renderCatalogTable() {
-    if (!state.catalog) return;
+  function getFilteredCatalogEntries() {
+    if (!state.catalog) return [];
     const q = ($("dl-search").value || "").trim().toLowerCase();
     const arch = $("dl-arch").value || "all";
     const statusFilter = $("dl-installed-filter").value || "all";
-
-    const filtered = state.catalog.entries.filter((e) => {
+    return state.catalog.entries.filter((e) => {
       if (arch !== "all" && e.arch !== arch) return false;
       if (statusFilter === "installed" && !e.installed) return false;
       if (statusFilter === "not_installed" && e.installed) return false;
@@ -1064,20 +1090,64 @@
       }
       return true;
     });
+  }
 
+  function updateDownloadSelectionUI() {
+    const count = state.selectedDownloadKeys.size;
+    const dlRunning = Boolean(state.snapshot && state.snapshot.download && state.snapshot.download.running);
+    const btnStart = $("btn-dl-start-selected");
+    const btnClear = $("btn-dl-clear-selection");
+    const btnAll = $("btn-dl-select-all");
+    if (btnStart) {
+      btnStart.textContent = t("btn_dl_start_selected", { count });
+      btnStart.disabled = dlRunning || count === 0;
+    }
+    if (btnClear) {
+      btnClear.disabled = dlRunning || count === 0;
+    }
+    if (btnAll) {
+      btnAll.disabled = dlRunning || !state.catalog;
+    }
+  }
+
+  function renderCatalogTable() {
+    if (!state.catalog) return;
+    const filtered = getFilteredCatalogEntries();
     const shown = filtered.slice(0, state.catalogLimit);
     $("dl-count-text").textContent = t("dl_count", {
       total: filtered.length,
       shown: shown.length,
+      selected: state.selectedDownloadKeys.size,
       source: state.catalog.source || "bundled"
     });
+    updateDownloadSelectionUI();
 
     const tbody = $("dl-table-body");
     tbody.innerHTML = "";
     const dlRunning = Boolean(state.snapshot && state.snapshot.download && state.snapshot.download.running);
 
-    for (const entry of shown) {
+    shown.forEach((entry, idx) => {
       const tr = document.createElement("tr");
+
+      const tdSel = document.createElement("td");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = `dl-sel-${idx}`;
+      cb.checked = state.selectedDownloadKeys.has(entry.key);
+      cb.disabled = dlRunning;
+      cb.setAttribute("aria-label", t("select_model_aria", { name: entry.name }));
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedDownloadKeys.add(entry.key);
+        else state.selectedDownloadKeys.delete(entry.key);
+        updateDownloadSelectionUI();
+        $("dl-count-text").textContent = t("dl_count", {
+          total: filtered.length,
+          shown: shown.length,
+          selected: state.selectedDownloadKeys.size,
+          source: state.catalog.source || "bundled"
+        });
+      });
+      tdSel.appendChild(cb);
 
       const tdName = document.createElement("td");
       tdName.textContent = entry.name;
@@ -1108,9 +1178,9 @@
       });
       tdAct.appendChild(btn);
 
-      tr.append(tdName, tdArch, tdType, tdStatus, tdAct);
+      tr.append(tdSel, tdName, tdArch, tdType, tdStatus, tdAct);
       tbody.appendChild(tr);
-    }
+    });
 
     const remain = filtered.length - shown.length;
     const moreBtn = $("btn-dl-show-more");
@@ -1127,13 +1197,19 @@
     card.hidden = !dl.running;
     if (dl.running) {
       $("dl-progress").value = Number(dl.percent) || 0;
-      $("dl-status-text").textContent = t("dl_progress", {
+      const total = Number(dl.queue_total) || 1;
+      const idx = Number(dl.queue_index) || 1;
+      const key = total > 1 ? "dl_progress_batch" : "dl_progress";
+      $("dl-status-text").textContent = t(key, {
+        idx,
+        total,
         name: dl.name || dl.file_name || "",
         pct: (Number(dl.percent) || 0).toFixed(1),
         speed: formatSpeed(dl.speed_bps)
       });
     }
     if (state.catalog) renderCatalogTable();
+    else updateDownloadSelectionUI();
   }
 
   // ---- Audio Tools ----
@@ -1314,7 +1390,13 @@
     es.addEventListener("download_start", (ev) => {
       const dl = JSON.parse(ev.data);
       renderDownloadStatus(dl);
-      showBanner(t("dl_started", { name: dl.name }));
+      const total = Number(dl.queue_total) || 1;
+      const idx = Number(dl.queue_index) || 1;
+      showBanner(
+        total > 1
+          ? t("dl_started_batch", { idx, total, name: dl.name })
+          : t("dl_started", { name: dl.name })
+      );
     });
 
     es.addEventListener("download_progress", (ev) => {
@@ -1325,15 +1407,43 @@
       }
     });
 
-    es.addEventListener("download_done", (ev) => {
+    es.addEventListener("download_item_done", (ev) => {
       const dl = JSON.parse(ev.data);
-      renderDownloadStatus(dl);
+      state.selectedDownloadKeys.delete(dl.entry_key);
       if (state.catalog) {
         const item = state.catalog.entries.find((e) => e.key === dl.entry_key);
         if (item) item.installed = true;
-        renderCatalogTable();
       }
-      showBanner(t("dl_done", { name: dl.name }), "success");
+      renderDownloadStatus(dl);
+      const total = Number(dl.queue_total) || 1;
+      if (total > 1 && shouldAnnounce()) {
+        announce(t("dl_item_done", { idx: dl.queue_index || 1, total, name: dl.name }));
+      }
+    });
+
+    es.addEventListener("download_done", (ev) => {
+      const dl = JSON.parse(ev.data);
+      const completed = dl.completed_keys || (dl.entry_key ? [dl.entry_key] : []);
+      for (const k of completed) {
+        state.selectedDownloadKeys.delete(k);
+        if (state.catalog) {
+          const item = state.catalog.entries.find((e) => e.key === k);
+          if (item) item.installed = true;
+        }
+      }
+      renderDownloadStatus(dl);
+      const total = Number(dl.queue_total) || 1;
+      if (total > 1) {
+        showBanner(
+          t("dl_done_batch", {
+            ok: dl.completed_count ?? completed.length,
+            fail: dl.failed_count ?? (dl.failed_items ? dl.failed_items.length : 0)
+          }),
+          "success"
+        );
+      } else {
+        showBanner(t("dl_done", { name: dl.name }), "success");
+      }
     });
 
     es.addEventListener("download_cancelled", (ev) => {
@@ -1382,25 +1492,6 @@
     $("btn-contrast").addEventListener("click", () => {
       const next = !(state.snapshot && state.snapshot.settings.is_high_contrast_outlines);
       saveSetting({ is_high_contrast_outlines: next });
-    });
-
-    // Quit confirmation inline bar (no browser popup)
-    $("btn-quit").addEventListener("click", () => {
-      $("quit-confirm-bar").hidden = false;
-      $("btn-quit-confirm").focus();
-    });
-    $("btn-quit-cancel").addEventListener("click", () => {
-      $("quit-confirm-bar").hidden = true;
-      $("btn-quit").focus();
-    });
-    $("btn-quit-confirm").addEventListener("click", async () => {
-      try {
-        await apiPost("/api/shutdown", {});
-        $("quit-confirm-bar").hidden = true;
-        showBanner(t("msg_shutdown"), "success");
-      } catch (err) {
-        showBanner(err.message, "error");
-      }
     });
 
     // File pickers & uploads
@@ -1586,11 +1677,37 @@
     $("btn-stop-job").addEventListener("click", handleStopJob);
     $("btn-stop-tool").addEventListener("click", handleStopJob);
 
-    // Download Center filters
+    // Download Center filters & batch selection
     $("dl-search").addEventListener("input", () => { state.catalogLimit = 120; renderCatalogTable(); });
     $("dl-arch").addEventListener("change", () => { state.catalogLimit = 120; renderCatalogTable(); });
     $("dl-installed-filter").addEventListener("change", () => { state.catalogLimit = 120; renderCatalogTable(); });
     $("btn-refresh-catalog").addEventListener("click", () => loadCatalog(true));
+    $("btn-dl-select-all").addEventListener("click", () => {
+      const filtered = getFilteredCatalogEntries();
+      const statusFilter = $("dl-installed-filter").value || "all";
+      const targets =
+        statusFilter === "installed"
+          ? filtered
+          : filtered.filter((e) => !e.installed);
+      const list = targets.length ? targets : filtered;
+      for (const e of list) state.selectedDownloadKeys.add(e.key);
+      renderCatalogTable();
+      announce(t("dl_selected_all", { count: state.selectedDownloadKeys.size }));
+    });
+    $("btn-dl-clear-selection").addEventListener("click", () => {
+      state.selectedDownloadKeys.clear();
+      renderCatalogTable();
+      announce(t("dl_cleared_selection"));
+    });
+    $("btn-dl-start-selected").addEventListener("click", async () => {
+      const keys = Array.from(state.selectedDownloadKeys);
+      if (!keys.length) return;
+      try {
+        await apiPost("/api/download", { keys });
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    });
     $("btn-stop-download").addEventListener("click", async () => {
       try {
         await apiPost("/api/download/stop", {});
